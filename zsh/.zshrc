@@ -191,6 +191,25 @@ alias glodag='git log --oneline --decorate --all --graph'
 
 
 #-:---------------------------------------------------------------------------#
+# git worktrees                                                               #
+#-----------------------------------------------------------------------------#
+function start() {
+  # create a git worktree for <feature> under .worktrees/, cd into it
+  if [[ -z "$1" ]]; then
+    echo "Usage: start <feature-name>" >&2
+    return 1
+  fi
+  local repo_root
+  repo_root=$(git rev-parse --show-toplevel) || return 1
+  local dir="$repo_root/.worktrees/$1"
+  git worktree add "$dir" -b "$1" || return 1
+  cd "$dir" || return 1
+  echo "Worktree ready at $dir"
+  echo "Reminder: set up .venv and any other untracked/ignored files (target/, env files, ...) before running things here."
+}
+
+
+#-:---------------------------------------------------------------------------#
 # dbt                                                                         #
 #-----------------------------------------------------------------------------#
 function dbtpp() {
