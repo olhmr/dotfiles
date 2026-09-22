@@ -1,14 +1,23 @@
 #!/bin/bash
 # One row per live coding agent, most urgent first:
-#   state <TAB> detail <TAB> name <TAB> repo <TAB> age <TAB> target <TAB> cwd
+#   state <TAB> detail <TAB> name <TAB> repo <TAB> age <TAB> where <TAB>
+#   target <TAB> cwd <TAB> session-id
 #
 # target is either a tmux pane (%12) or a background session id (@c3dae6cb).
 # The two need different actions: a pane is switched to, a background session
 # is attached into a new window, because it has no pane of its own.
 #
-# The pane is derived, never recorded: pid -> controlling tty -> tmux pane.
-# So there are no hooks and no state that can go stale. Adapters emit six
-# fields, so supporting another agent tool is one function.
+# where is the tmux session and window the agent sits in, so a window you
+# named yourself is how you recognise it. Its source is the session file's
+# own tmux field, recorded by the agent about itself. Deriving it instead
+# from pid -> tty -> pane still works and stays as the fallback, but it
+# cannot name a window, and it loses an agent whose tty is detached.
+#
+# Nothing here is cached: every row is read fresh, so no state can go stale.
+# Cheapness comes from spawning a fixed number of processes rather than a
+# number that grows with the fleet. Four producers write one tagged stream
+# and a single awk joins it, so a tenth agent costs nothing but a line. The
+# status bar polls this every ten seconds, which is why that matters.
 set -uo pipefail
 
 # `claude agents --json` is the documented surface, but it collapses states:
@@ -19,62 +28,85 @@ claude_rows() {
   command -v claude >/dev/null 2>&1 || return 0
   claude agents --json 2>/dev/null | jq -r '
     .[] | select(.status != null)
-    | [ .status, (.waitingFor // "-"), (.name // "-"), (.cwd // "-"),
+    | [ "R", .status, (.waitingFor // "-"), (.name // "-"), (.cwd // "-"),
         (.pid // "-"), (.kind // "-"), (.sessionId // "-") ]
     | @tsv'
 }
-# --- further adapters go here, same seven fields ---
+# --- further adapters go here, same seven fields after the R ---
 
-rank_of() {
-  case "$1" in
-    waiting)     echo 0 ;;
-    idle|shell)  echo 1 ;;
-    *)           echo 2 ;;
-  esac
+# One jq for the whole sessions directory, not one per agent.
+session_rows() {
+  local files=("$HOME"/.claude/sessions/*.json)
+  [ -e "${files[0]}" ] || return 0
+  jq -r '["S", (.pid|tostring), (.status // "-"),
+          ((.statusUpdatedAt // 0)|tostring), (.tmux // "-")] | @tsv' \
+    "${files[@]}" 2>/dev/null
 }
 
-humanise() {   # seconds -> 45s / 12m / 3h / 7d
-  s=${1:-0}
-  if   [ "$s" -lt 60 ]    ; then printf '%ds' "$s"
-  elif [ "$s" -lt 3600 ]  ; then printf '%dm' $((s / 60))
-  elif [ "$s" -lt 86400 ] ; then printf '%dh' $((s / 3600))
-  else                           printf '%dd' $((s / 86400))
-  fi
-}
+TAB=$'\t'
+{
+  tmux list-windows -a -F "W${TAB}#{session_name}:#{window_id}${TAB}#{window_name}" 2>/dev/null
+  tmux list-panes   -a -F "T${TAB}#{pane_tty}${TAB}#{pane_id}"                      2>/dev/null
+  session_rows
+  claude_rows
+} | awk -F'\t' -v now="$(date +%s)" '
+  function humanise(s) {
+    if (s <  60)    return int(s)         "s"
+    if (s <  3600)  return int(s / 60)    "m"
+    if (s <  86400) return int(s / 3600)  "h"
+    return                int(s / 86400)  "d"
+  }
+  function rank(st) {
+    if (st == "waiting")                return 0
+    if (st == "idle" || st == "shell")  return 1
+    return 2
+  }
+  # The maps arrive before the agents, so every lookup is already populated.
+  $1 == "W" { win[$2]  = $3; next }
+  $1 == "T" { pane[$2] = $3; next }
+  $1 == "S" { fstate[$2] = $3; fstamp[$2] = $4; ftmux[$2] = $5; next }
+  $1 != "R" { next }
 
-rows=$(claude_rows)
-[ -n "$rows" ] || exit 0
+  {
+    state = $2; detail = $3; name = $4; cwd = $5; pid = $6; kind = $7; sid = $8
+    age = "-"; where = "-"; p = ""
 
-tty_map=$(tmux list-panes -a -F '#{pane_tty} #{pane_id}' 2>/dev/null || true)
-now_ms=$(( $(date +%s) * 1000 ))
+    if (pid in fstate) {
+      if (fstate[pid] != "-" && fstate[pid] != "null") state = fstate[pid]
+      if (fstamp[pid] + 0 > 0) age = humanise(now - int(fstamp[pid] / 1000))
 
-printf '%s\n' "$rows" | while IFS=$'\t' read -r state detail name cwd pid kind sid; do
-  [ -n "${state:-}" ] || continue
+      # session:@window.%pane . The pane id is everything after the last dot,
+      # so a tmux session name containing a dot survives the split.
+      t = ftmux[pid]
+      if (t != "-" && t != "null" && t != "") {
+        i = 0
+        for (j = length(t); j > 0; j--) if (substr(t, j, 1) == ".") { i = j; break }
+        if (i > 0) {
+          p    = substr(t, i + 1)
+          wkey = substr(t, 1, i - 1)
+          wname = (wkey in win) ? win[wkey] : substr(wkey, index(wkey, ":") + 1)
+          where = substr(wkey, 1, index(wkey, ":") - 1) "/" wname
+        }
+      }
+    }
 
-  age="-"
-  if [ -n "${pid:-}" ] && [ "$pid" != "-" ] && [ -r "$HOME/.claude/sessions/$pid.json" ]; then
-    read -r fstate fstamp < <(jq -r '"\(.status // "-") \(.statusUpdatedAt // 0)"' \
-      "$HOME/.claude/sessions/$pid.json" 2>/dev/null)
-    [ -n "${fstate:-}" ] && [ "$fstate" != "-" ] && [ "$fstate" != "null" ] && state="$fstate"
-    if [ -n "${fstamp:-}" ] && [ "$fstamp" != "0" ] && [ "$fstamp" != "null" ]; then
-      age=$(humanise $(( (now_ms - fstamp) / 1000 )))
-    fi
-  fi
+    target = "-"
+    if (kind == "background") {
+      # A background session runs under the supervisor, not in a pane. Its
+      # short id is the first segment of the session id, which is what
+      # `attach` takes.
+      if (sid != "-") { s = sid; sub(/-.*/, "", s); target = "@" s }
+      if (where == "-") where = "background"
+    } else if (p != "") {
+      target = p
+    } else if (pid != "-") {
+      cmd = "ps -o tty= -p " pid " 2>/dev/null"
+      tty = ""; cmd | getline tty; close(cmd)
+      gsub(/ /, "", tty)
+      if (tty != "" && tty != "??" && ("/dev/" tty) in pane) target = pane["/dev/" tty]
+    }
 
-  target="-"
-  if [ "$kind" = "background" ]; then
-    # A background session runs under the supervisor, not in a pane. Its short
-    # id is the first segment of the session id, which is what `attach` takes.
-    [ "$sid" != "-" ] && target="@${sid%%-*}"
-  elif [ -n "${pid:-}" ] && [ "$pid" != "-" ]; then
-    tty=$(ps -o tty= -p "$pid" 2>/dev/null | tr -d ' ')
-    if [ -n "$tty" ] && [ "$tty" != "??" ]; then
-      p=$(printf '%s\n' "$tty_map" | awk -v t="/dev/$tty" '$1==t{print $2; exit}')
-      [ -n "$p" ] && target="$p"
-    fi
-  fi
-
-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
-    "$(rank_of "$state")" "$state" "$detail" "$name" "$(basename "$cwd")" \
-    "$age" "$target" "$cwd"
-done | sort -n | cut -f2-
+    repo = cwd; sub(/.*\//, "", repo)
+    printf "%d\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n",
+      rank(state), state, detail, name, repo, age, where, target, cwd, sid
+  }' | sort -n | cut -f2-
