@@ -11,7 +11,8 @@ config edits drift out of git unnoticed.
 
 | Directory | Holds |
 |-----------|-------|
-| `zsh/` | `.zshrc`, `.p10k.zsh`, an example private overrides file |
+| `zsh/` | `.zshrc`, `.zprofile`, `.p10k.zsh`, an example private overrides file |
+| `git/` | `.gitconfig`, global ignore (`~/.config/git/ignore`) |
 | `tmux/` | `.tmux.conf`, including the agent status bar |
 | `kitty/` | `kitty.conf` |
 | `nvim/` | `init.lua`, snippets, `after/` syntax |
@@ -95,7 +96,17 @@ The second is needed because the mono face renders icons too small.
 
 ### tmux
 
-Install tmux, then tpm: https://github.com/tmux-plugins/tpm
+Install tmux, then tpm: https://github.com/tmux-plugins/tpm. Press `prefix + I`
+to install the plugins `.tmux.conf` declares.
+
+### gh
+
+`~/.config/gh/config.yml` is not tracked, because `gh` rewrites it. Recreate
+the one alias:
+
+```bash
+gh alias set co 'pr checkout'
+```
 
 ### neovim
 

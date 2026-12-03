@@ -20,6 +20,9 @@ BACKUP  := $(HOME)/dotfiles-backups/$(STAMP)
 PUBLIC_LINKS := \
 	$(HOME)/.zshrc:$(REPO)/zsh/.zshrc \
 	$(HOME)/.p10k.zsh:$(REPO)/zsh/.p10k.zsh \
+	$(HOME)/.zprofile:$(REPO)/zsh/.zprofile \
+	$(HOME)/.gitconfig:$(REPO)/git/.gitconfig \
+	$(HOME)/.config/git/ignore:$(REPO)/git/ignore \
 	$(HOME)/.tmux.conf:$(REPO)/tmux/.tmux.conf \
 	$(HOME)/.visidatarc:$(REPO)/visidata/.visidatarc \
 	$(HOME)/.config/kitty:$(REPO)/kitty \
