@@ -267,8 +267,12 @@ Plug 'vimwiki/vimwiki' -- personal knowledge management
 Plug 'rust-lang/rust.vim'
 Plug 'github/copilot.vim'
 Plug 'CopilotC-Nvim/CopilotChat.nvim'
+Plug 'ChmaraX/herdr-nvim' -- annotate lines, send to agent in herdr
 
 vim.call'plug#end'
+
+-- pcall: plugin is absent until :PlugInstall has run
+pcall(function() require('herdr-nvim').setup({}) end)
 
 
 --:----------------------------------------------------------------------------

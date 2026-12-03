@@ -1,0 +1,4 @@
+[sidebar]
+# Absolute path: herdr server may not have /opt/homebrew/bin on PATH.
+# Config is in ~/.config/nvim (default appname), so no NVIM_APPNAME needed.
+nvim_bin = "/opt/homebrew/bin/nvim"

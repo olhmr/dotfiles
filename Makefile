@@ -24,6 +24,8 @@ PUBLIC_LINKS := \
 	$(HOME)/.visidatarc:$(REPO)/visidata/.visidatarc \
 	$(HOME)/.config/kitty:$(REPO)/kitty \
 	$(HOME)/.config/nvim:$(REPO)/nvim \
+	$(HOME)/.config/herdr/config.toml:$(REPO)/herdr/config.toml \
+	$(HOME)/.config/herdr-nvim:$(REPO)/herdr/herdr-nvim \
 	$(HOME)/.claude/bin:$(REPO)/claude/bin
 
 PRIVATE_LINKS := \
