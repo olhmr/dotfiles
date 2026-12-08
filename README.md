@@ -19,7 +19,6 @@ config edits drift out of git unnoticed.
 | `claude/bin/` | The `agent-*` inbox scripts |
 | `visidata/` | `.visidatarc` |
 | `iterm/` | Old iTerm2 colour schemes, kept for reference |
-| `macos/` | Hammerspoon config |
 
 ## Install
 
