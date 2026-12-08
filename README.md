@@ -126,9 +126,16 @@ to install the plugins `.tmux.conf` declares.
 
 ### herdr
 
-`herdr/config.toml` and `herdr/herdr-nvim/config.toml` are linked by
-`make link`. The `herdr` binary and the plugins the config refers to
-(`herdr-nvim`, `reviewr`) are not installed by this repo.
+`brew bundle` installs the `herdr` binary. `make link` links
+`herdr/config.toml` and `herdr/herdr-nvim/config.toml`. The plugins are not
+tracked. Install them from GitHub:
+
+```bash
+herdr plugin install ChmaraX/herdr-nvim
+herdr plugin install persiyanov/herdr-reviewr
+```
+
+Check with `herdr plugin list`.
 
 ### gh
 

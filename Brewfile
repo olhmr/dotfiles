@@ -4,6 +4,8 @@ brew "bat"
 brew "fd"
 # Command-line fuzzy finder written in Go
 brew "fzf"
+# Agent multiplexer that lives in your terminal
+brew "herdr"
 # Search tool like grep and The Silver Searcher
 brew "ripgrep"
 # Python version management
