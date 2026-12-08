@@ -15,6 +15,7 @@ config edits drift out of git unnoticed.
 | `git/` | `.gitconfig`, global ignore (`~/.config/git/ignore`) |
 | `tmux/` | `.tmux.conf`, including the agent status bar |
 | `kitty/` | `kitty.conf` |
+| `herdr/` | herdr config and the `herdr-nvim` plugin config |
 | `nvim/` | `init.lua`, snippets, `after/` syntax |
 | `claude/bin/` | The `agent-*` inbox scripts |
 | `visidata/` | `.visidatarc` |
@@ -66,11 +67,35 @@ Install Homebrew first: https://brew.sh/
 brew bundle --file=Brewfile
 ```
 
-`make brew-dump` refreshes the `Brewfile` from the current machine.
+The `Brewfile` is deliberately small: `bat`, `fd`, `fzf`, `ripgrep`, `zoxide`
+and `neovim`. Add tools as they are needed on a machine.
+
+`make brew-dump` overwrites the `Brewfile` with everything installed on the
+current machine. Run it only if you want the file to grow back to that.
+
+### zsh
+
+`.zshrc` uses oh-my-zsh with powerlevel10k and two plugins. None of them are
+installed by `brew bundle`, and a new shell errors without them.
+
+```bash
+sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+git clone --depth=1 https://github.com/romkatv/powerlevel10k.git \
+  ~/.oh-my-zsh/custom/themes/powerlevel10k
+git clone https://github.com/zsh-users/zsh-autosuggestions \
+  ~/.oh-my-zsh/custom/plugins/zsh-autosuggestions
+```
+
+The oh-my-zsh installer replaces `~/.zshrc`. Run it before `make link`, not
+after. `zoxide` is a bundled oh-my-zsh plugin, and gives `z` and `zi`.
+`.zshrc` also calls `pyenv` and `fnm`, which are not in the `Brewfile`. Install
+them, or guard those lines, if you see errors.
 
 ### kitty
 
-Install with the official installer, not Homebrew, because the cask lags:
+Install with the official installer, not Homebrew, because the cask lags. A
+copy in `/Applications/kitty.app` also works. `kitty` and `kitten` only need
+to be on the PATH, so the links below are optional in that case.
 
 ```bash
 curl -L https://sw.kovidgoyal.net/kitty/installer.sh | sh /dev/stdin
@@ -84,9 +109,10 @@ matters over ssh, where `kitten ssh` sends the entry across for you. Use
 
 ### Fonts
 
-A missing font is the most likely cause of a broken first run. Install both
-patched Fantasque Sans Mono faces from ryanoasis/nerd-fonts, not the ones
-from nerdfonts.com:
+A missing font is the most likely cause of a broken first run. `brew bundle`
+installs both patched Fantasque Sans Mono faces, through the
+`font-fantasque-sans-mono-nerd-font` cask, which is built from
+ryanoasis/nerd-fonts. To install by hand, use that repo and not nerdfonts.com:
 
 1. `FantasqueSansMNerdFontMono-Regular.ttf`, the general font.
 2. `FantasqueSansMNerdFont-Regular.ttf`, for icons.
@@ -97,6 +123,12 @@ The second is needed because the mono face renders icons too small.
 
 Install tmux, then tpm: https://github.com/tmux-plugins/tpm. Press `prefix + I`
 to install the plugins `.tmux.conf` declares.
+
+### herdr
+
+`herdr/config.toml` and `herdr/herdr-nvim/config.toml` are linked by
+`make link`. The `herdr` binary and the plugins the config refers to
+(`herdr-nvim`, `reviewr`) are not installed by this repo.
 
 ### gh
 
@@ -113,11 +145,15 @@ The python provider needs a virtualenv inside the config directory. It is
 gitignored, so create it after linking:
 
 ```bash
+pyenv install 3.14.10
 cd nvim && mkdir -p python-env && cd python-env
-pyenv local 3.9.11
-python3 -m venv env
+~/.pyenv/versions/3.14.10/bin/python -m venv env
 ./env/bin/python3 -m pip install pynvim
 ```
+
+`pyenv` and `xz` come from the `Brewfile`. `xz` is needed to build Python with
+`lzma`. Any current Python 3 works, since pynvim has no version requirement.
+Check with `:checkhealth provider`.
 
 Install vim-plug (https://github.com/junegunn/vim-plug), open neovim, run
 `:PlugInstall`.
