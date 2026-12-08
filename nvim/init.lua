@@ -614,10 +614,10 @@ vim.api.nvim_create_autocmd('LspAttach', {
     bufmap('n', '<C-k>', '<cmd>lua vim.lsp.buf.signature_help()<cr>')
     bufmap('n', '<leader>rn', '<cmd>lua vim.lsp.buf.rename()<cr>')
     bufmap('n', '<leader>ca', '<cmd>lua vim.lsp.buf.code_action()<cr>')
-    bufmap('x', '<leader>cr', '<cmd>lua vim.lsp.buf.range_code_action()<cr>')
+    bufmap('x', '<leader>cr', '<cmd>lua vim.lsp.buf.code_action()<cr>')
     bufmap('n', 'gl', '<cmd>lua vim.diagnostic.open_float()<cr>')
-    bufmap('n', '[d', '<cmd>lua vim.diagnostic.goto_prev()<cr>')
-    bufmap('n', ']d', '<cmd>lua vim.diagnostic.goto_next()<cr>')
+    bufmap('n', '[d', '<cmd>lua vim.diagnostic.jump({count = -1, float = true})<cr>')
+    bufmap('n', ']d', '<cmd>lua vim.diagnostic.jump({count = 1, float = true})<cr>')
   end
 })
 
@@ -639,22 +639,13 @@ vim.diagnostic.config({
   severity_sort = true,
   float = {
     border = 'rounded',
-    source = 'always',
+    source = true,
     header = '',
     prefix = '',
   },
 })
 
-vim.lsp.handlers['textDocument/hover'] = vim.lsp.with(
-  vim.lsp.handlers.hover,
-  {border = 'rounded'}
-)
-
-vim.lsp.handlers['textDocument/signatureHelp'] = vim.lsp.with(
-  vim.lsp.handlers.signature_help,
-  {border = 'rounded'}
-)
-
+-- borders for hover, signature help and other floats
 vim.opt.winborder = 'single'
 
 require('mason').setup({})
@@ -670,7 +661,11 @@ require('mason-lspconfig').setup({
 })
 
 -- lspconfig setup for languages not included here use mason-lspconfig defaults
-require('lspconfig').eslint.setup({
+vim.lsp.config('*', {
+  capabilities = require('cmp_nvim_lsp').default_capabilities(),
+})
+
+vim.lsp.config('eslint', {
   settings = {
     eslint_lsp = {
       enable = true,
@@ -679,18 +674,9 @@ require('lspconfig').eslint.setup({
   single_file_support = true,
 })
 
-local lspconfig = require('lspconfig')
-local lsp_defaults = lspconfig.util.default_config
-
-lsp_defaults.capabilities = vim.tbl_deep_extend(
-  'force',
-  lsp_defaults.capabilities,
-  require('cmp_nvim_lsp').default_capabilities()
-)
-
 -- analyze the whole workspace on startup, not just open buffers, so
 -- workspace-wide diagnostics (e.g. Telescope's diagnostics picker) are populated
-lspconfig.pyright.setup({
+vim.lsp.config('pyright', {
   settings = {
     python = {
       analysis = {
@@ -699,6 +685,9 @@ lspconfig.pyright.setup({
     },
   },
 })
+
+-- pyright and eslint are excluded from mason-lspconfig's automatic_enable
+vim.lsp.enable({'eslint', 'pyright'})
 
 
 --:----------------------------------------------------------------------------
