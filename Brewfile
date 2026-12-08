@@ -4,6 +4,10 @@ brew "bat"
 brew "fd"
 # Command-line fuzzy finder written in Go
 brew "fzf"
+# GitHub CLI, used to authenticate and clone on a new machine
+brew "gh"
+# Fast node version manager, lazy loaded by .zshrc
+brew "fnm"
 # Agent multiplexer that lives in your terminal
 brew "herdr"
 # Search tool like grep and The Silver Searcher
@@ -18,3 +22,5 @@ brew "zoxide"
 brew "neovim"
 # Fantasque Sans Mono patched with Nerd Fonts developer icons
 cask "font-fantasque-sans-mono-nerd-font"
+# Window snapping
+cask "rectangle"

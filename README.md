@@ -21,6 +21,38 @@ config edits drift out of git unnoticed.
 | `visidata/` | `.visidatarc` |
 | `iterm/` | Old iTerm2 colour schemes, kept for reference |
 
+## Bootstrap a new machine
+
+The repos are cloned over SSH, so authenticate first. No key or token lives in
+either repo.
+
+```bash
+# 1. Install Homebrew: https://brew.sh/
+# 2. Install git and the GitHub CLI
+brew install git gh
+# 3. Log in. Choose SSH and let gh generate and upload a new key.
+gh auth login
+# 4. Clone both repos
+mkdir -p ~/workspace/personal && cd ~/workspace/personal
+git clone git@github.com:olhmr/dotfiles.git
+git clone git@github.com:olhmr/dotfiles-private.git
+```
+
+If `gh` does not make a key, run `ssh-keygen -t ed25519`, then
+`gh ssh-key add ~/.ssh/id_ed25519.pub`.
+
+`~/.ssh/config` is not tracked. Add this so the key loads into the agent
+and the macOS keychain:
+
+```
+Host github.com
+  AddKeysToAgent yes
+  UseKeychain yes
+  IdentityFile ~/.ssh/id_ed25519
+```
+
+Then follow Install and Prerequisites below.
+
 ## Install
 
 ```bash
@@ -67,8 +99,9 @@ Install Homebrew first: https://brew.sh/
 brew bundle --file=Brewfile
 ```
 
-The `Brewfile` is deliberately small: `bat`, `fd`, `fzf`, `ripgrep`, `zoxide`
-and `neovim`. Add tools as they are needed on a machine.
+The `Brewfile` is deliberately small: `bat`, `fd`, `fzf`, `gh`, `fnm`,
+`ripgrep`, `zoxide`, `neovim`, plus the Rectangle and font casks. Add tools as they are needed on a
+machine.
 
 `make brew-dump` overwrites the `Brewfile` with everything installed on the
 current machine. Run it only if you want the file to grow back to that.
